@@ -8,6 +8,7 @@ import {content} from '../data/content';
 
 export const CharacterStage=forwardRef(function CharacterStage({onAvailability,onProgress,onDepart,overlayRef},ref) {
   const canvas=useRef(null),video=useRef(null),player=useRef(null);
+  const mobile=useRef(typeof window!=='undefined' && window.innerWidth<=700).current;
   const [ready,setReady]=useState(false),[visual,setVisual]=useState(false);
   const [state,setState]=useState('idle'),[hand,setHand]=useState(false);
   const stateRef=useRef('idle');
@@ -31,7 +32,7 @@ export const CharacterStage=forwardRef(function CharacterStage({onAvailability,o
     const manifestReady=fetch(content.paths.characterManifest,{signal:abort.signal}).then(r=>{
       if(!r.ok) throw Error('Manifest unavailable');return r.json();
     }).then(m=>{
-      if(m.status!=='approved' || m.video!==content.paths.characterVideo ||
+      if(m.status!=='approved' || m.video!==content.paths.characterVideo || m.mobileVideo!==content.paths.characterVideoMobile ||
         m.still!==content.paths.characterStill || m.frameCount!==238) throw Error('Invalid manifest');
     });
     Promise.all([stillReady,manifestReady]).then(()=>{
@@ -44,7 +45,7 @@ export const CharacterStage=forwardRef(function CharacterStage({onAvailability,o
   },[]);
   const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   useImperativeHandle(ref,()=>({
-    unlock(){if(!reduced()) player.current?.unlock();},
+    unlock(){if(!reduced()) player.current?.unlock({shortIdle:mobile});},
     invite() {
       changeState('invitation');
       const complete=()=>setHand(true);
@@ -79,10 +80,10 @@ export const CharacterStage=forwardRef(function CharacterStage({onAvailability,o
     <div className={'character-stage'+(ready?' is-ready':'')} aria-hidden={!ready} data-state={state}>
       <div className="character-shadow"/>
       <img className={'character-still'+(visual?' is-hidden':'')} src={content.paths.characterStill} alt=""/>
-      <canvas ref={canvas} width="552" height="598" className={'character-video-canvas'+(visual?' is-visible':'')}
+      <canvas ref={canvas} width={mobile?360:552} height={mobile?390:598} className={'character-video-canvas'+(visual?' is-visible':'')}
         role="img" aria-label={content.ui.catAlt}/>
     </div>
-    <video ref={video} className="character-source-video" src={content.paths.characterVideo}
+    <video ref={video} className="character-source-video" src={mobile?content.paths.characterVideoMobile:content.paths.characterVideo}
       muted playsInline preload="metadata" disablePictureInPicture aria-hidden="true"/>
     {ready && hand && overlayRef?.current && createPortal(
       <button className="touch-hint" onClick={touch}>{content.ui.touchHint}</button>,overlayRef.current)}

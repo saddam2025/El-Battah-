@@ -15,5 +15,6 @@ for(const path of ['dist/character/preview','dist/character/v1']) {
 const size=async paths=>(await Promise.all(paths.map(p=>stat(p)))).reduce((n,s)=>n+s.size,0);
 const all=await files('dist');
 console.log(JSON.stringify({files:all.length,totalBytes:await size(all),
-  videoBytes:await size(['dist'+manifest.video]),stillBytes:await size(['dist'+manifest.still]),
+  videoBytes:await size(['dist'+manifest.video]),mobileVideoBytes:await size(['dist'+manifest.mobileVideo]),
+  stillBytes:await size(['dist'+manifest.still]),
   sourceFrames:manifest.frameCount},null,2));

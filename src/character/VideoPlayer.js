@@ -6,6 +6,7 @@ export class VideoPlayer {
     this.video=video;this.canvas=canvas;this.onVisual=onVisual;
     this.job=null;this.token=0;this.raf=0;this.vfc=0;this.failed=false;this.dead=false;
     this.visible=false;this.startTimer=0;
+    this.lastVideoFrame=-1;this.lastCallback=performance.now();
     try {this.renderer=new StackedRenderer(canvas,video);} catch {this.failed=true;}
     this.onData=()=>this.draw();
     this.onError=()=>this.fallback();
@@ -17,16 +18,21 @@ export class VideoPlayer {
     if(this.renderer && video.requestVideoFrameCallback) this.scheduleVideo();
     if(video.error) this.fallback();
   }
-  draw() {
-    if(this.dead || this.failed) return;
+  draw(time=this.video.currentTime) {
+    if(this.dead || this.failed || this.video.seeking) return;
+    const frame=Math.floor(time*30+.01);
+    if(frame===this.lastVideoFrame) return;
     try {
-      if(this.renderer.draw() && !this.visible) {this.visible=true;this.onVisual(true);}
+      if(this.renderer.draw()) {
+        this.lastVideoFrame=frame;
+        if(!this.visible) {this.visible=true;this.onVisual(true);}
+      }
     } catch {this.fallback();}
   }
   scheduleVideo() {
     if(this.dead || this.failed) return;
-    this.vfc=this.video.requestVideoFrameCallback(()=>{
-      this.draw();this.scheduleVideo();
+    this.vfc=this.video.requestVideoFrameCallback((now,metadata)=>{
+      this.lastCallback=now;this.draw(metadata.mediaTime);this.scheduleVideo();
     });
   }
   fallback() {
@@ -39,7 +45,7 @@ export class VideoPlayer {
     }
   }
   // Must be called synchronously from the welcome button's tap.
-  unlock() {
+  unlock({shortIdle=false}={}) {
     if(this.failed || this.dead) return;
     const token=this.token;
     this.video.muted=true;
@@ -50,7 +56,8 @@ export class VideoPlayer {
       if(token!==this.token) return;
       clearTimeout(this.startTimer);
       if(this.dead || this.failed || this.job) return;
-      this.run([[1,33]],{loop:true});
+      // A single idle pass avoids continuous video decoding while a phone is waiting.
+      this.run([[1,33]],{loop:!shortIdle});
     }).catch(()=>{if(token===this.token) this.fallback();});
   }
   cancel() {
@@ -92,14 +99,20 @@ export class VideoPlayer {
       if(j.elapsed>=prefix+clipLength(range)) {this.next();return;}
     } else {
       // rAF also controls boundaries on browsers without video-frame callbacks.
-      if(!this.video.requestVideoFrameCallback) this.draw();
+      // Some mobile browsers suspend callbacks for off-screen video elements.
+      if(!this.video.requestVideoFrameCallback || now-this.lastCallback>120) this.draw();
       const t=this.video.currentTime;
       if(j.lastTime!==t) {j.lastTime=t;j.lastAdvance=now;}
       else if(now-(j.lastAdvance ?? now)>10000) {this.fallback();this.raf=requestAnimationFrame(this.tick);return;}
       j.elapsed=prefix+Math.max(0,Math.min(end-start,t-start));
       if(t>=end-.008 || this.video.ended) {this.next();return;}
     }
-    j.onProgress(Math.min(1,j.elapsed/timelineLength(j.ranges)));
+    // The source is 30 fps. Do not repaint the entire world at 60/120 Hz.
+    const progressFrame=j.index*1000+Math.floor(j.elapsed*30);
+    if(progressFrame!==j.lastProgressFrame) {
+      j.lastProgressFrame=progressFrame;
+      j.onProgress(Math.min(1,j.elapsed/timelineLength(j.ranges)));
+    }
     this.raf=requestAnimationFrame(this.tick);
   };
   next() {
@@ -120,6 +133,7 @@ export class VideoPlayer {
   hold(frame) {
     this.cancel();
     if(this.failed) return;
+    if(this.video.currentTime>=frameStart(frame) && this.video.currentTime<frameEnd(frame)) return;
     try {
       this.video.currentTime=(frameStart(frame)+frameEnd(frame))/2;
       // A paused seek emits seeked, which draws the held frame.

@@ -90,7 +90,7 @@ export function WinterWorld() {
     <SnowPath/>
     <CameraController ref={camera} width={width} height={height} onArrival={arrive}
       onTravel={value=>{setMoving(value);if(value){setArrived(null);setActive(null);}}}>
-      <DepthScenery completed={completed} active={active} onSelect={select}>
+      <DepthScenery completed={completed} active={active} onSelect={select} mobile={width<=700}>
         <CharacterStage key={attempt} ref={character} overlayRef={root} onAvailability={setReady}
           onProgress={(done,total)=>setProgress([done,total])} onDepart={depart}/>
       </DepthScenery>

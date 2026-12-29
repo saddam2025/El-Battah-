@@ -47,5 +47,6 @@ npm run verify:build
 The build omits development previews, retired tree prototypes, and individual
 character frames. The verification command checks the video and still in
 `dist/` and reports uncompressed build sizes. To regenerate the video locally,
-run `python analysis/build_stacked_video.py` with Pillow and FFmpeg installed.
+run `python analysis/build_stacked_video.py` and
+`python analysis/build_stacked_video.py --mobile` with Pillow and FFmpeg installed.
 Serve `dist/` from a static web host when ready.

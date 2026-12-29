@@ -5,8 +5,7 @@ const forest=Array.from({length:90},(_,i)=>({
   size:.72+random(i+61)*.52,variant:i%3+1
 })).filter(t=>!STOPS.some(s=>t.depth>s.depth-1.6 && t.depth<s.depth+.5));
 const benches=[
-  ...STOPS.map((s,i)=>({id:'stop-bench-'+i,depth:s.depth-.1,side:.30,treeSide:s.side})),
-  ...[2.8,7.2,11.2,15.2].map((depth,i)=>({id:'extra-bench-'+i,depth,side:.48,extra:true}))
+  ...STOPS.map((s,i)=>({id:'stop-bench-'+i,depth:s.depth-.1,side:.30,treeSide:s.side}))
 ];
 const lamps=[2.5,6.7,10.7,14.7,18.7].map((depth,i)=>({
   id:'lamp-'+i,depth,side:i%2?-.65:.65,phase:i*1.7

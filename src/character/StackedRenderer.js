@@ -2,7 +2,10 @@
 export class StackedRenderer {
   constructor(canvas, video) {
     this.canvas=canvas;this.video=video;
-    const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true});
+    const gl=canvas.getContext('webgl',{
+      alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:false,
+      antialias:false,depth:false,stencil:false,powerPreference:'low-power'
+    });
     if(!gl) throw Error('WebGL unavailable');
     this.gl=gl;
     const shader=(type,source)=>{
@@ -37,11 +40,11 @@ export class StackedRenderer {
     for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,param,gl.LINEAR);
     for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,param,gl.CLAMP_TO_EDGE);
     gl.uniform1i(gl.getUniformLocation(program,'image'),0);
+    gl.viewport(0,0,canvas.width,canvas.height);
   }
   draw() {
     const gl=this.gl;
     if(this.video.readyState<2 || gl.isContextLost()) return false;
-    gl.viewport(0,0,this.canvas.width,this.canvas.height);
     gl.bindTexture(gl.TEXTURE_2D,this.texture);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,this.video);
     gl.drawArrays(gl.TRIANGLES,0,6);

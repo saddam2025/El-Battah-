@@ -31,6 +31,9 @@ test('approved character manifest references a compact stacked video and still',
   const video=await readFile('public'+m.video),still=await readFile('public'+m.still);
   assert.equal(video.toString('ascii',4,8),'ftyp');
   assert.ok(video.length<4000000);
+  const mobile=await readFile('public'+m.mobileVideo);
+  assert.equal(mobile.toString('ascii',4,8),'ftyp');
+  assert.ok(mobile.length<2500000);
   assert.equal(still.toString('ascii',0,4),'RIFF');
   assert.equal(still.toString('ascii',8,12),'WEBP');
 });

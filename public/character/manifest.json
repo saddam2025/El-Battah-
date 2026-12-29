@@ -1,6 +1,7 @@
 {
   "status": "approved",
   "video": "/character/video-v1/cat.mp4",
+  "mobileVideo": "/character/video-v1/cat-mobile.mp4",
   "still": "/character/video-v1/idle.webp",
   "frameCount": 238,
   "fps": 30,

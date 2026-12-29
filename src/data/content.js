@@ -11,6 +11,7 @@ export const content = {
   paths:{
     characterManifest:'/character/manifest.json',
     characterVideo:'/character/video-v1/cat.mp4',
+    characterVideoMobile:'/character/video-v1/cat-mobile.mp4',
     characterStill:'/character/video-v1/idle.webp',
     ambient:'/audio/ambient.mp3',
     stopBench:'/assets/environment/bench.webp',

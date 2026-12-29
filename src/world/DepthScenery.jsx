@@ -1,7 +1,7 @@
 import React from 'react';
 import {SCENE_OBJECTS} from './sceneObjects';
 import {InteractiveTree} from './Trees';
-import {SnowBench,VintageLamp} from './ParkDetails';
+import {VintageLamp} from './ParkDetails';
 import {content} from '../data/content';
 
 const random=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
@@ -32,23 +32,25 @@ export function SnowPath() {
   </div>;
 }
 
-export function DepthScenery({completed,active,onSelect,children}) {
+export function DepthScenery({completed,active,onSelect,children,mobile=false}) {
+  const scene=mobile?SCENE_OBJECTS.filter(o=>o.kind!=='forest' || Number(o.id.split('-')[1])%3===0):SCENE_OBJECTS;
+  const groundMarks=marks.filter(m=>m.id<(mobile?36:100));
   return <>
     <div className="depth-marks" aria-hidden="true">
-      {marks.map(m=><div key={m.id} className="depth-mark" data-depth-object={m.depth} data-side={m.side} data-kind="mark">
+      {groundMarks.map(m=><div key={m.id} className="depth-mark" data-depth-object={m.depth} data-side={m.side} data-kind="mark">
         <i style={{width:(12*m.size)+'px',opacity:.23+(m.id%4)*.07}}/>
       </div>)}
     </div>
     <div className="depth-scenery">
-      {SCENE_OBJECTS.map((o,order)=><div key={o.id} className={'depth-object '+(o.kind==='special'?'depth-special':'depth-'+o.kind)+(o.extra?' extra-bench':'')+(o.paired?' bench-side-lamp':'')}
+      {scene.map((o,order)=><div key={o.id} className={'depth-object '+(o.kind==='special'?'depth-special':'depth-'+o.kind)+(o.extra?' extra-bench':'')+(o.paired?' bench-side-lamp':'')}
         data-depth-object={o.depth} data-side={o.side} data-kind={o.treeSide?'stopBench':o.kind} data-size={o.size || 1}
         style={{zIndex:2*(order+1)}}>
         {o.kind==='special'
           ? <InteractiveTree index={o.index} completed={completed.includes(o.index)} active={active===o.index} onSelect={onSelect}/>
-          : o.kind==='bench' ? (o.treeSide ? <span className="stop-bench-image" aria-hidden="true">
+          : o.kind==='bench' ? <span className="stop-bench-image" aria-hidden="true">
       <i className="stop-bench-shadow"/>
               <img src={content.paths.stopBench} alt="" draggable="false" style={{transform:o.treeSide>0?'scaleX(-1)':undefined}}/>
-            </span> : <SnowBench/>)
+            </span>
           : o.kind==='lamp' ? <VintageLamp phase={o.phase}/>
           : <img className="depth-forest-art" src={content.paths.forest[o.variant-1]} alt="" draggable="false"
               style={{'--sway-delay':(-o.depth*.73)+'s','--sway-duration':(6+o.size*3)+'s'}}/>}

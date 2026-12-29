@@ -217,9 +217,6 @@
   .depth-forest-art {animation:none}
 }
 
-@media(max-width:700px) {
-  .depth-forest:nth-child(3n),.depth-mark:nth-child(2n) {display:none}
-}
 
 /* The visible artwork fills about 85% of its canvas. */
 .depth-special .interactive-tree.has-blossoms {
@@ -248,7 +245,6 @@
 @keyframes lamp-light {from{opacity:.67}to{opacity:1}}
 @media(max-width:700px) {
   .depth-special .interactive-tree.has-blossoms {width:min(101.3333svh,105vw);height:76svh}
-  .depth-forest:nth-child(3n),.extra-bench {display:none}
 }
 @media(prefers-reduced-motion:reduce) {
   .lamp-halo,.lamp-pool {animation:none;opacity:.85}
@@ -350,4 +346,15 @@ html,body,#root {font-family:Tahoma,"Segoe UI",Arial,sans-serif}
 .character-source-video {
   position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;
   left:0;top:0;
+}
+
+/* Limit independently composited layers on phones while retaining motion. */
+@media(max-width:700px) {
+  .world-stars i:nth-child(n+17) {animation:none}
+  .snow-plane-0 i:nth-child(n+13),
+  .snow-plane-1 i:nth-child(n+11),
+  .snow-plane-2 i:nth-child(n+6) {display:none}
+  .world-fog i,.ambient-light,.moon-halo {animation:none}
+  .blossom-back,.blossom-middle {animation:none}
+  .blossom-glow::before {display:none}
 }

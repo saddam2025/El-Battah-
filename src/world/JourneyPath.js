@@ -45,13 +45,13 @@ export function sceneMetrics(kind,width,height) {
 }
 
 // Near trees move outward faster as they pass the viewer.
-export function projectObject(kind,depth,side,camera,width,height,size=1) {
+export function projectObject(kind,depth,side,camera,width,height,size=1,metrics=sceneMetrics(kind,width,height),foot=footLine(height,width<=700)) {
   const distance=depth-camera;
   const outward=kind==='special'?Math.sign(side)*3*Math.max(0,STOP_DEPTH-distance)**2:0;
-  const p=projectPoint(depth,side,camera,width,height);
+  const p=projectPoint(depth,side,camera,width,height,foot);
   if(!p) return null;
   p.x+=width*outward;
-  const m=sceneMetrics(kind,width,height);
+  const m=metrics;
   const boxWidth=m.boxWidth*p.scale*size,boxHeight=m.boxHeight*p.scale*size;
   return {...p,boxWidth,boxHeight,H:m.H};
 }
@@ -73,10 +73,10 @@ export function objectBounds(kind,p) {
 export function intersects(a,b) {
   return !!a && !!b && a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top;
 }
-export function objectOpacity(kind,p,width,height) {
+export function objectOpacity(kind,p,width,height,cat=catBounds(width,height)) {
   if(!p) return 0;
   if(kind==='cat') return 1;
-  const bounds=objectBounds(kind,p),cat=catBounds(width,height);
+  const bounds=objectBounds(kind,p);
   let opacity=kind==='special'?smoothstep((p.distance-1.01)/(STOP_DEPTH-1.01)):1;
   // Fade before crossing the cat's depth whenever projected bounds approach it.
   const dx=Math.max(0,cat.left-bounds.right,bounds.left-cat.right);
@@ -87,6 +87,11 @@ export function objectOpacity(kind,p,width,height) {
   return opacity;
 }
 export function catDrawIndex(sortedDepths,camera) {
-  // Objects are sorted far to near. At a tie, the world object is in front.
-  return 2*sortedDepths.filter(depth=>depth-camera>CAT_DEPTH).length+1;
+  // Find the first object at or in front of the cat in the far-to-near list.
+  let lo=0,hi=sortedDepths.length;
+  while(lo<hi) {
+    const mid=(lo+hi)>>>1;
+    if(sortedDepths[mid]-camera>CAT_DEPTH) lo=mid+1;else hi=mid;
+  }
+  return 2*lo+1;
 }

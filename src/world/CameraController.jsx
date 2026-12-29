@@ -1,7 +1,8 @@
 import React,{forwardRef,useImperativeHandle,useLayoutEffect,useRef} from 'react';
 import {gsap} from 'gsap';
-import {STOPS,CAT_DEPTH,stopPosition,travelDistance,projectObject,sceneMetrics,objectOpacity,catDrawIndex,approachStrength} from './JourneyPath';
+import {STOPS,CAT_DEPTH,stopPosition,travelDistance,projectObject,sceneMetrics,objectOpacity,catDrawIndex,approachStrength,catBounds,footLine} from './JourneyPath';
 import {journeyDuration} from '../character/journeyClips';
+const easeTravel=gsap.parseEase('power2.inOut');
 
 export const CameraController=forwardRef(function CameraController(
   {width,height,onArrival,onTravel,onUpdate,children},ref
@@ -12,9 +13,12 @@ export const CameraController=forwardRef(function CameraController(
   const viewport=useRef({width,height});
   viewport.current={width,height};
   const objects=useRef([]), stops=useRef([]), cat=useRef(null), depths=useRef([]);
+  const prepared=useRef(null);
 
   function paint() {
     const {width:w,height:h}=viewport.current;
+    if(!prepared.current) return;
+    const {metrics,foot,bounds}=prepared.current;
     const distance=camera.current.distance;
     for(const item of objects.current) {
       if(w>700 && !item.assetsRequested && item.depth-distance<8) {
@@ -26,15 +30,24 @@ export const CameraController=forwardRef(function CameraController(
           preload.src=source.dataset.sceneSrcset;
         }
       }
-      const p=projectObject(item.kind,item.depth,item.side,distance,w,h,item.size);
+      const p=projectObject(item.kind,item.depth,item.side,distance,w,h,item.size,metrics[item.kind],foot);
       const el=item.el;
-      const groundMark=el.classList.contains('depth-mark');
-      if(!p || (groundMark && p.y>h*1.05) || p.x < -w*5 || p.x > w*6) {
-        el.style.visibility='hidden';continue;
+      const groundMark=item.kind==='mark';
+      const margin=groundMark?16:p?.boxWidth/2+16;
+      if(!p || (groundMark && p.y>h*1.05) || p.x < -margin || p.x > w+margin || p.y-p.boxHeight>h) {
+        if(item.visible!==false) {el.style.visibility='hidden';item.visible=false;}
+        continue;
       }
-      el.style.visibility='visible';
-      el.style.transform='translate3d('+p.x+'px,'+p.y+'px,0) scale('+p.scale+')';
-      if(item.kind!=='mark') el.style.opacity=String(objectOpacity(item.kind,p,w,h));
+      if(!item.visible) {el.style.visibility='visible';item.visible=true;}
+      const position=p.x.toFixed(1)+'px,'+p.y.toFixed(1)+'px';
+      // Avoid forcing a separate GPU layer for each phone scenery object.
+      const transform=(w<=700?'translate('+position+')':'translate3d('+position+',0)')+' scale('+p.scale.toFixed(4)+')';
+      if(item.transform!==transform) {el.style.transform=transform;item.transform=transform;}
+      if(!groundMark) {
+        const opacity=item.kind!=='special' && p.distance>=1.1?1:objectOpacity(item.kind,p,w,h,bounds);
+        const value=opacity.toFixed(3);
+        if(item.opacity!==value) {el.style.opacity=value;item.opacity=value;}
+      }
     }
     if(cat.current) {
       const p=projectObject('cat',distance+CAT_DEPTH,0,distance,w,h);
@@ -50,6 +63,11 @@ export const CameraController=forwardRef(function CameraController(
   }
   useLayoutEffect(()=>{
     if(!layers.current) return;
+    const kinds=['mark','forest','bench','stopBench','lamp','special','cat'];
+    prepared.current={
+      metrics:Object.fromEntries(kinds.map(kind=>[kind,sceneMetrics(kind,width,height)])),
+      foot:footLine(height,width<=700),bounds:catBounds(width,height)
+    };
     objects.current=Array.from(layers.current.querySelectorAll('[data-depth-object]'),el=>({
       el,depth:Number(el.dataset.depthObject),side:Number(el.dataset.side),
       kind:el.dataset.kind || 'mark',size:Number(el.dataset.size || 1)
@@ -88,7 +106,7 @@ export const CameraController=forwardRef(function CameraController(
         tween.current?.kill();callbacks.current.onTravel?.(true);
       },
       driveTo(target,progress) {
-        const eased=gsap.parseEase('power2.inOut')(Math.max(0,Math.min(1,progress)));
+        const eased=easeTravel(Math.max(0,Math.min(1,progress)));
         const from=camera.current.driveFrom ?? camera.current.distance;
         camera.current.driveFrom=from;
         camera.current.distance=from+(gsap.utils.clamp(0,travelDistance(),target)-from)*eased;
