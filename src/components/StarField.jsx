@@ -1,0 +1,2 @@
+import React from 'react';
+export default function StarField(){return <div className="stars" aria-hidden="true">{Array.from({length:75},(_,i)=><i key={i} style={{left:`${i*43.19%100}%`,top:`${i*17.37%62}%`,opacity:.25+(i%5)*.13}}/>)}</div>}

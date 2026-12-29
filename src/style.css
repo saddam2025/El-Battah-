@@ -1,0 +1,6 @@
+* {box-sizing:border-box}
+html,body,#root {margin:0;min-height:100%;font-family:Tahoma,"Noto Sans Arabic","Segoe UI",Arial,sans-serif}
+body {color:#eef3fc;background:#101b30}
+button {font:inherit;cursor:pointer;border:1px solid #b8cbdf;border-radius:999px;padding:.8rem 1.4rem;color:#14243a;background:#e0eaf5}
+button:hover {background:#fff}
+button:focus-visible {outline:3px solid #f6c780;outline-offset:4px}

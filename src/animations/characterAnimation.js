@@ -1,0 +1,1 @@
+export function characterClass(walking){return walking?'character walking':'character'}

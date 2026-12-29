@@ -1,0 +1,1 @@
+export function sceneClass(scene){return `scene scene--${scene}`}

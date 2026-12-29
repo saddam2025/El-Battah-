@@ -1,0 +1,2 @@
+import React from 'react';
+export default function IntroScene({onNext}){return <div className="panel"><span className="eyebrow">An interactive winter story</span><h1>Winter Journey</h1><p>Follow a quiet path through the snow, one memory at a time.</p><button onClick={onNext}>Begin journey <span aria-hidden="true">→</span></button></div>}
