@@ -4,7 +4,7 @@ import {content} from '../src/data/content.js';
 
 export async function auditAssets(root,{git=false}={}) {
   const manifest=JSON.parse(await readFile(root+content.paths.characterManifest,'utf8'));
-  const paths=[content.paths.characterManifest,...manifest.frames,content.paths.ambient,content.paths.stopBench,
+  const paths=[content.paths.characterManifest,manifest.video,manifest.still,content.paths.ambient,content.paths.stopBench,
     ...content.paths.forest,...[content.paths.voice,content.paths.memoryPhoto,content.paths.finalPhoto].filter(Boolean)];
   for(const base of content.paths.blossoms)
     for(const layer of ['canopy-back','wood','canopy-middle','canopy-front','petals'])

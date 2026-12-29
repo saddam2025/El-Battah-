@@ -40,7 +40,7 @@ export function WinterWorld() {
   const {width,height}=useWorldSize(root);
   const audio=useAmbientAudio(),ui=content.ui;
   const [ready,setReady]=useState(null),[begun,setBegun]=useState(false);
-  const [attempt,setAttempt]=useState(0),[progress,setProgress]=useState([0,27]);
+  const [attempt,setAttempt]=useState(0),[progress,setProgress]=useState([0,2]);
   const [started,setStarted]=useState(false),[inviting,setInviting]=useState(false);
   const [completed,setCompleted]=useState([]),[active,setActive]=useState(null);
   const [moving,setMoving]=useState(false),[arrived,setArrived]=useState(null);
@@ -49,19 +49,15 @@ export function WinterWorld() {
   const next=nextStop(completed,STOPS.length);
 
   function startTravel(index) {
-    travel.current={index,from:camera.current.getPosition(),to:stopPosition(index)};
-    camera.current.goToStop(index);
-  }
-  function cameraUpdate(x) {
-    const t=travel.current;
-    if(t) {
-      const p=t.to===t.from?1:(x-t.from)/(t.to-t.from);
-      character.current?.syncTravel(t.index,Math.max(0,Math.min(1,p)));
-    }
+    travel.current=index;
+    camera.current.beginDriven();
+    character.current.travel(index,p=>camera.current?.driveTo(stopPosition(index),p),()=>{
+      camera.current?.endDriven();arrive(index);
+    });
   }
   function depart() {setInviting(false);setStarted(true);startTravel(0);}
   function arrive(index) {
-    if(travel.current) character.current?.hold(index);
+    if(travel.current!==null) character.current?.hold(index);
     travel.current=null;setArrived(index);setActive(null);
   }
   function select(index) {
@@ -92,7 +88,7 @@ export function WinterWorld() {
     <StarField/><Moon/>
     <div className="depth-mountains"><Mountains/></div>
     <SnowPath/>
-    <CameraController ref={camera} width={width} height={height} onUpdate={cameraUpdate} onArrival={arrive}
+    <CameraController ref={camera} width={width} height={height} onArrival={arrive}
       onTravel={value=>{setMoving(value);if(value){setArrived(null);setActive(null);}}}>
       <DepthScenery completed={completed} active={active} onSelect={select}>
         <CharacterStage key={attempt} ref={character} overlayRef={root} onAvailability={setReady}
@@ -118,7 +114,7 @@ export function WinterWorld() {
         {ready===false?<button type="button" onClick={()=>{
           travel.current=null;camera.current?.reset();audio.stop();
           setBegun(false);setStarted(false);setInviting(false);setCompleted([]);setActive(null);
-          setArrived(null);setEnded(false);setReady(null);setProgress([0,27]);setAttempt(n=>n+1);
+          setArrived(null);setEnded(false);setReady(null);setProgress([0,2]);setAttempt(n=>n+1);
         }}>{ui.retry}</button>:<>
           <progress value={progress[0]} max={progress[1]}/>
           <p>{Math.round(progress[0]/progress[1]*100)}%</p>
@@ -128,7 +124,7 @@ export function WinterWorld() {
     {!begun && <div className="story-screen">
       <section className="story-panel" aria-labelledby="welcome-title" inert={ready!==true}>
         <h1 id="welcome-title">{ui.welcomeTitle}</h1><p>{ui.welcomeText}</p>
-        <button type="button" onClick={()=>{audio.start();setBegun(true);}}>{ui.start}</button>
+        <button type="button" onClick={()=>{character.current?.unlock();audio.start();setBegun(true);}}>{ui.start}</button>
       </section>
     </div>}
     {ended && <div className="story-screen">

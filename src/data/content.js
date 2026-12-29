@@ -10,10 +10,8 @@ export const content = {
   finalHeading:null,
   paths:{
     characterManifest:'/character/manifest.json',
-    previewManifest:'/character/preview/manifest.json',
-    characterRoot:'/character/',
-    frameRoot:'/character/v1/',
-    previewRoot:'/character/preview/',
+    characterVideo:'/character/video-v1/cat.mp4',
+    characterStill:'/character/video-v1/idle.webp',
     ambient:'/audio/ambient.mp3',
     stopBench:'/assets/environment/bench.webp',
     // Set these after adding the files shown in README.md.

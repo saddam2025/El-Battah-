@@ -338,3 +338,16 @@ html,body,#root {font-family:Tahoma,"Segoe UI",Arial,sans-serif}
 
 .asset-loading {z-index:30}
 .asset-loading progress {width:100%;height:12px;accent-color:#a9d2f1}
+/* Both the still and the reconstructed texture share the source canvas crop. */
+.depth-cat .character-stage .character-still,
+.depth-cat .character-stage .character-video-canvas {
+  position:absolute;left:23.984375%;top:0;width:50.3125%;height:96.8055556%;
+  object-fit:fill;pointer-events:none;
+}
+.depth-cat .character-stage .character-still.is-hidden {visibility:hidden}
+.depth-cat .character-stage .character-video-canvas {visibility:hidden}
+.depth-cat .character-stage .character-video-canvas.is-visible {visibility:visible}
+.character-source-video {
+  position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;
+  left:0;top:0;
+}

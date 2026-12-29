@@ -17,6 +17,15 @@ export const CameraController=forwardRef(function CameraController(
     const {width:w,height:h}=viewport.current;
     const distance=camera.current.distance;
     for(const item of objects.current) {
+      if(w>700 && !item.assetsRequested && item.depth-distance<8) {
+        item.assetsRequested=true;
+        // Keep the small image visible until the full-resolution layer is ready.
+        for(const source of item.el.querySelectorAll('[data-scene-srcset]')) {
+          const preload=new Image();
+          preload.onload=()=>{source.srcset=source.dataset.sceneSrcset;};
+          preload.src=source.dataset.sceneSrcset;
+        }
+      }
       const p=projectObject(item.kind,item.depth,item.side,distance,w,h,item.size);
       const el=item.el;
       const groundMark=el.classList.contains('depth-mark');
@@ -75,6 +84,19 @@ export const CameraController=forwardRef(function CameraController(
     }
     return {
       travelTo,
+      beginDriven() {
+        tween.current?.kill();callbacks.current.onTravel?.(true);
+      },
+      driveTo(target,progress) {
+        const eased=gsap.parseEase('power2.inOut')(Math.max(0,Math.min(1,progress)));
+        const from=camera.current.driveFrom ?? camera.current.distance;
+        camera.current.driveFrom=from;
+        camera.current.distance=from+(gsap.utils.clamp(0,travelDistance(),target)-from)*eased;
+        paint();
+      },
+      endDriven() {
+        delete camera.current.driveFrom;callbacks.current.onTravel?.(false);
+      },
       goToStop:index=>{
         if(index<0 || index>=STOPS.length) return;
         const duration=journeyDuration(index);

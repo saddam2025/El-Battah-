@@ -24,6 +24,9 @@ test('App renders the welcome screen and winter world without runtime reference 
     assert.ok(html.includes('depth-scenery'),'depth scene is rendered');
     assert.ok(html.includes(content.paths.ambient),'ambient audio element is rendered');
     for(const tree of content.trees) assert.ok(html.includes(tree.label),'tree is rendered: '+tree.id);
+    for(const base of content.paths.blossoms)
+      for(const layer of ['canopy-back','wood','canopy-middle','canopy-front','petals'])
+        assert.ok(html.includes('src="'+base+layer+'-mobile.webp"'),'Tree layer has a real fallback image');
   } finally {
     await server?.close();
     if(previousWindow===undefined) delete globalThis.window;

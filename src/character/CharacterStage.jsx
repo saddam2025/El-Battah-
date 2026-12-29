@@ -1,91 +1,90 @@
 import React,{forwardRef,useEffect,useImperativeHandle,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {FramePlayer} from './FramePlayer';
+import {VideoPlayer} from './VideoPlayer';
 import {SEQUENCES} from './sequences';
-import {journeyFrame,poseState,LOOK_FRAME} from './journeyClips';
+import {journeyClips,poseState,LOOK_FRAME} from './journeyClips';
+import {locateTime,timelineLength,frameForTime} from './videoTimeline';
 import {content} from '../data/content';
 
-export const CharacterStage=forwardRef(function CharacterStage({onAvailability,onProgress,onDepart,preview=false,overlayRef},ref) {
-  const canvas=useRef(null), player=useRef(null);
-  const [state,setState]=useState('idle');
+export const CharacterStage=forwardRef(function CharacterStage({onAvailability,onProgress,onDepart,overlayRef},ref) {
+  const canvas=useRef(null),video=useRef(null),player=useRef(null);
+  const [ready,setReady]=useState(false),[visual,setVisual]=useState(false);
+  const [state,setState]=useState('idle'),[hand,setHand]=useState(false);
   const stateRef=useRef('idle');
-  function changeState(next) {
-    if(stateRef.current!==next) {stateRef.current=next;setState(next);}
-  }
-  const [ready,setReady]=useState(false);
-  const [hand,setHand]=useState(false);
+  const changeState=next=>{if(stateRef.current!==next) {stateRef.current=next;setState(next);}};
   const callbacks=useRef({onAvailability,onProgress,onDepart});
   callbacks.current={onAvailability,onProgress,onDepart};
   useEffect(()=>{
     let live=true;
     const abort=new AbortController();
-    const timeout=setTimeout(()=>abort.abort(),20000);
-    const previewEnabled=import.meta.env.DEV && preview;
-    const manifestPath=previewEnabled?content.paths.previewManifest:content.paths.characterManifest;
-    fetch(manifestPath,{signal:abort.signal})
-      .then(r=>{if(!r.ok) throw Error('Manifest unavailable');return r.json();})
-      .then(async m=>{
-        clearTimeout(timeout);
-        if(!live) return;
-        const validStatus=previewEnabled?m.status==='preview':m.status==='approved';
-        const prefix=previewEnabled?content.paths.previewRoot:content.paths.frameRoot;
-        if(!validStatus || !Array.isArray(m.frames) || m.frames.length!==238 ||
-          !m.frames.every(f=>typeof f==='string' && f.startsWith(prefix)) ||
-          !Number.isInteger(m.width) || !Number.isInteger(m.height) || m.width<=0 || m.height<=0 ||
-          (!previewEnabled && (!m.crop || ![m.crop.x,m.crop.y,m.crop.width,m.crop.height].every(Number.isInteger) ||
-            m.crop.x<0 || m.crop.y<0 || m.crop.width<=0 || m.crop.height<=0 ||
-            m.crop.x+m.crop.width>m.width || m.crop.y+m.crop.height>m.height)))
-          throw Error('Approved frames unavailable');
-        player.current=new FramePlayer(canvas.current,m,()=>{
-          if(!live) return;
-          player.current?.destroy();player.current=null;
-          setReady(false);setHand(false);callbacks.current.onAvailability(false);
-        });
-        player.current.pinInvitation=true;
-        const startup=[1,2,3,...Array.from({length:23},(_,i)=>34+i)];
-        callbacks.current.onProgress?.(1,startup.length+1);
-        await player.current.prime(startup,(done,total)=>callbacks.current.onProgress?.(done+1,total+1));
-        if(!live || !player.current) return;
-        player.current.play(SEQUENCES.idle);
-        setReady(true);callbacks.current.onAvailability(true);
-      }).catch(()=>{if(live) {player.current?.destroy();player.current=null;callbacks.current.onAvailability(false);}});
-    return ()=>{live=false;clearTimeout(timeout);abort.abort();player.current?.destroy();player.current=null;};
-  },[preview]);
+    const still=new Image();
+    const timeout=setTimeout(()=>abort.abort(),12000);
+    try {player.current=new VideoPlayer(video.current,canvas.current,v=>{if(live) setVisual(v);});}
+    catch { /* Still image remains visible. */ }
+    callbacks.current.onProgress?.(0,2);
+    const stillReady=new Promise((resolve,reject)=>{
+      abort.signal.addEventListener('abort',()=>reject(Error('Loading timed out')),{once:true});
+      still.onload=()=>{callbacks.current.onProgress?.(1,2);resolve();};
+      still.onerror=()=>reject(Error('Still unavailable'));
+    });
+    still.src=content.paths.characterStill;
+    const manifestReady=fetch(content.paths.characterManifest,{signal:abort.signal}).then(r=>{
+      if(!r.ok) throw Error('Manifest unavailable');return r.json();
+    }).then(m=>{
+      if(m.status!=='approved' || m.video!==content.paths.characterVideo ||
+        m.still!==content.paths.characterStill || m.frameCount!==238) throw Error('Invalid manifest');
+    });
+    Promise.all([stillReady,manifestReady]).then(()=>{
+      if(live) {callbacks.current.onProgress?.(2,2);setReady(true);callbacks.current.onAvailability(true);}
+    }).catch(()=>{if(live) callbacks.current.onAvailability(false);}).finally(()=>clearTimeout(timeout));
+    return ()=>{
+      live=false;clearTimeout(timeout);abort.abort();still.onload=still.onerror=null;
+      player.current?.destroy();player.current=null;
+    };
+  },[]);
+  const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   useImperativeHandle(ref,()=>({
+    unlock(){if(!reduced()) player.current?.unlock();},
     invite() {
-      const p=player.current;if(!p) return;
       changeState('invitation');
-      p.preload(SEQUENCES.turning);
-      p.play([34,56],{onComplete:()=>{p.pinInvitation=false;setHand(true);}});
+      const complete=()=>setHand(true);
+      if(reduced() || !player.current) complete();
+      else player.current.run([[34,56]],{onComplete:complete});
     },
-    syncTravel(index,progress) {
-      const p=player.current;if(!p || index<0 || index>3) return;
-      p.pause();
-      const frame=journeyFrame(index,progress);
-      if(p.frame!==frame) p.seek(frame,frame<=238?[frame,238]:null);
-      changeState(poseState(frame));
+    travel(index,onProgress,onComplete) {
+      const clips=journeyClips(index);
+      if(reduced() || !player.current) {onProgress(1);onComplete();return;}
+      player.current.run(clips,{
+        onProgress:p=>{
+          const location=locateTime(clips,p*timelineLength(clips));
+          const [first,last]=clips[location.index];
+          // State changes only at pose boundaries, never on every video frame.
+          changeState(poseState(frameForTime(location.time,first,last)));
+          onProgress(p);
+        },onComplete
+      });
     },
-    hold(index) {
-      const p=player.current;if(!p) return;
-      p.pause();p.seek(LOOK_FRAME);p.preload([203,238]);changeState('pausedAtTree');
-    },
-    reset() {
-      player.current?.pause();player.current?.seek(1,SEQUENCES.idle);
-      changeState('idle');setHand(false);
-    },
-    pause(){player.current?.pause();},
-    resume(){player.current?.resume();}
+    hold(){player.current?.hold(LOOK_FRAME);changeState('pausedAtTree');},
+    reset(){player.current?.hold(1);changeState('idle');setHand(false);},
+    pause(){player.current?.cancel();},
+    resume(){}
   }),[]);
+  function touch() {
+    setHand(false);changeState('turning');
+    const complete=()=>{changeState('walking');callbacks.current.onDepart();};
+    if(reduced() || !player.current) complete();
+    else player.current.run([SEQUENCES.turning],{onComplete:complete});
+  }
   return <>
-    <div className={'character-stage'+(ready?' is-ready':'')+(preview?' is-preview':'')} aria-hidden={!ready} data-state={state}>
+    <div className={'character-stage'+(ready?' is-ready':'')} aria-hidden={!ready} data-state={state}>
       <div className="character-shadow"/>
-      <canvas ref={canvas} role="img" aria-label={content.ui.catAlt}/>
+      <img className={'character-still'+(visual?' is-hidden':'')} src={content.paths.characterStill} alt=""/>
+      <canvas ref={canvas} width="552" height="598" className={'character-video-canvas'+(visual?' is-visible':'')}
+        role="img" aria-label={content.ui.catAlt}/>
     </div>
-    {ready && hand && overlayRef?.current && createPortal(<button className="touch-hint" onClick={()=>{
-      setHand(false);changeState('turning');
-      const p=player.current;
-      p?.preload([86,202]);
-      p?.play(SEQUENCES.turning,{onComplete:()=>{changeState('walking');callbacks.current.onDepart();}});
-    }}>{content.ui.touchHint}</button>,overlayRef.current)}
+    <video ref={video} className="character-source-video" src={content.paths.characterVideo}
+      muted playsInline preload="metadata" disablePictureInPicture aria-hidden="true"/>
+    {ready && hand && overlayRef?.current && createPortal(
+      <button className="touch-hint" onClick={touch}>{content.ui.touchHint}</button>,overlayRef.current)}
   </>;
 });

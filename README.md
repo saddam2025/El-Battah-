@@ -1,7 +1,9 @@
 # Winter journey
 
-A static React/Vite winter story. The approved character frames are served from
-`public/character/v1/` and loaded through `public/character/manifest.json`.
+A static React/Vite winter story. The approved character is served as a stacked
+alpha video and an idle still from `public/character/video-v1/`, through
+`public/character/manifest.json`. The older WebP frames remain local source
+material and are excluded from the production build.
 No preview query is needed.
 
 ## Personalize
@@ -42,6 +44,8 @@ npm test
 npm run verify:build
 ```
 
-The build omits development previews and retired tree prototypes. The verification
-command checks that all 238 approved frames are present in `dist/` and reports
-uncompressed build sizes. Serve `dist/` from a static web host when ready.
+The build omits development previews, retired tree prototypes, and individual
+character frames. The verification command checks the video and still in
+`dist/` and reports uncompressed build sizes. To regenerate the video locally,
+run `python analysis/build_stacked_video.py` with Pillow and FFmpeg installed.
+Serve `dist/` from a static web host when ready.

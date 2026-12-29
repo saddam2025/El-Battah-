@@ -4,8 +4,9 @@ import {content,arabicNumber} from '../data/content';
 
 function BlossomLayer({base,name,styleName}) {
   return <picture className={styleName}>
-    <source media="(max-width: 700px)" srcSet={base+name+'-mobile.webp'}/>
-    <img src={base+name+'.webp'} alt="" draggable="false"/>
+    <source media="(min-width: 701px)" data-scene-srcset={base+name+'.webp'}/>
+    <img src={base+name+'-mobile.webp'} alt="" draggable="false"
+      onError={event=>{event.currentTarget.style.visibility='hidden';}}/>
   </picture>;
 }
 function BlossomTreeArt({index}) {

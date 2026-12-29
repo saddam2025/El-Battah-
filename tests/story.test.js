@@ -23,16 +23,14 @@ test('waveform peaks come from all decoded channels',()=>{
   assert.deepEqual(waveformPeaks([new Float32Array(4)],2),[0,0]);
 });
 
-test('approved character manifest references 238 valid cropped WebP files',async()=>{
+test('approved character manifest references a compact stacked video and still',async()=>{
   const m=JSON.parse(await readFile('public/character/manifest.json','utf8'));
-  assert.equal(m.status,'approved');assert.equal(m.frames.length,238);
-  assert.equal(new Set(m.frames).size,238);
-  assert.ok(m.crop.x>=0 && m.crop.y>=0 && m.crop.x+m.crop.width<=m.width && m.crop.y+m.crop.height<=m.height);
-  for(const path of m.frames) {
-    assert.ok(path.startsWith('/character/v1/'));
-    const bytes=await readFile('public'+path);
-    assert.equal(bytes.toString('ascii',0,4),'RIFF');
-    assert.equal(bytes.toString('ascii',8,12),'WEBP');
-    assert.ok((await stat('public'+path)).size>12);
-  }
+  assert.equal(m.status,'approved');assert.equal(m.frameCount,238);
+  assert.equal(m.duration,9.9);assert.equal(m.fps,30);
+  assert.equal(m.texture.height,598);
+  const video=await readFile('public'+m.video),still=await readFile('public'+m.still);
+  assert.equal(video.toString('ascii',4,8),'ftyp');
+  assert.ok(video.length<4000000);
+  assert.equal(still.toString('ascii',0,4),'RIFF');
+  assert.equal(still.toString('ascii',8,12),'WEBP');
 });
