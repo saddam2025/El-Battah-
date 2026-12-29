@@ -22,6 +22,8 @@ test('App renders the welcome screen and winter world without runtime reference 
     assert.ok(html.includes(content.ui.start),'start button is rendered');
     assert.ok(html.includes('winter-world'),'world is rendered');
     assert.ok(html.includes('depth-scenery'),'depth scene is rendered');
+    assert.ok(html.includes(content.paths.scooter),'scooter view is rendered');
+    assert.ok(!html.includes('<video'),'retired cat video is not mounted');
     assert.ok(html.includes(content.paths.ambient),'ambient audio element is rendered');
     for(const tree of content.trees) assert.ok(html.includes(tree.label),'tree is rendered: '+tree.id);
     for(const base of content.paths.blossoms)

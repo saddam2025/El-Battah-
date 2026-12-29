@@ -1,10 +1,9 @@
-import {readFile,readdir} from 'node:fs/promises';
+import {readdir} from 'node:fs/promises';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {content} from '../src/data/content.js';
 
 export async function auditAssets(root,{git=false}={}) {
-  const manifest=JSON.parse(await readFile(root+content.paths.characterManifest,'utf8'));
-  const paths=[content.paths.characterManifest,manifest.video,manifest.mobileVideo,manifest.still,content.paths.ambient,content.paths.stopBench,
+  const paths=[content.paths.scooter,content.paths.ambient,content.paths.stopBench,
     ...content.paths.forest,...[content.paths.voice,content.paths.memoryPhoto,content.paths.finalPhoto].filter(Boolean)];
   for(const base of content.paths.blossoms)
     for(const layer of ['canopy-back','wood','canopy-middle','canopy-front','petals'])

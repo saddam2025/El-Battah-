@@ -1,7 +1,6 @@
 import React,{forwardRef,useImperativeHandle,useLayoutEffect,useRef} from 'react';
 import {gsap} from 'gsap';
 import {STOPS,CAT_DEPTH,stopPosition,travelDistance,projectObject,sceneMetrics,objectOpacity,catDrawIndex,approachStrength,catBounds,footLine} from './JourneyPath';
-import {journeyDuration} from '../character/journeyClips';
 const easeTravel=gsap.parseEase('power2.inOut');
 
 export const CameraController=forwardRef(function CameraController(
@@ -117,7 +116,7 @@ export const CameraController=forwardRef(function CameraController(
       },
       goToStop:index=>{
         if(index<0 || index>=STOPS.length) return;
-        const duration=journeyDuration(index);
+        const duration=index===0?4.8:5.2;
         travelTo(stopPosition(index),{duration,stopIndex:index});
       },
       getPosition:()=>camera.current.distance,

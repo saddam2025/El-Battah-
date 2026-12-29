@@ -4,7 +4,7 @@ import {resolve,relative,sep} from 'node:path';
 
 // Retain source assets locally, and omit retired prototypes from the static build.
 const excluded=[
-  'character/v1',
+  'character',
   'character/preview','character/frames','assets/character','assets/environment/moon.svg','assets/environment/bench.png',
   'assets/trees/blue-pine-blossom','assets/trees/frost-willow-blossom',
   'assets/trees/moonlight-blossom','assets/trees/silver-birch-preview','assets/trees/pine.svg'

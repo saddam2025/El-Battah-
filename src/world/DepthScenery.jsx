@@ -55,7 +55,7 @@ export function DepthScenery({completed,active,onSelect,children,mobile=false}) 
           : <img className="depth-forest-art" src={content.paths.forest[o.variant-1]} alt="" draggable="false"
               style={{'--sway-delay':(-o.depth*.73)+'s','--sway-duration':(6+o.size*3)+'s'}}/>}
       </div>)}
-      <div className="depth-cat" data-depth-cat>{children}</div>
+      {children && <div className="depth-cat" data-depth-cat>{children}</div>}
     </div>
   </>;
 }

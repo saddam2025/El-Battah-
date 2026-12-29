@@ -170,6 +170,9 @@
 
 /* Forward perspective. The horizon and sky stay fixed while projected objects pass the viewer. */
 .depth-mountains {position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.depth-mountains {z-index:0}
+.world-stars,.world-moon {z-index:1}
+.perspective-ground {z-index:1}
 .depth-mountains .mountain-art {left:-30%;bottom:58%;width:160%;height:22%}
 .perspective-ground {position:absolute;inset:0;pointer-events:none}
 .perspective-ground svg {width:100%;height:100%;display:block}
@@ -357,4 +360,41 @@ html,body,#root {font-family:Tahoma,"Segoe UI",Arial,sans-serif}
   .world-fog i,.ambient-light,.moon-halo {animation:none}
   .blossom-back,.blossom-middle {animation:none}
   .blossom-glow::before {display:none}
+}
+
+/* First-person scooter view. The supplied image keeps its original aspect ratio. */
+.scooter-view {position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none}
+.scooter-art {
+  position:absolute;bottom:0;left:50%;width:min(100vw,105svh);aspect-ratio:1344/503;
+  transform:translateX(-50%);transform-origin:50% 100%;
+}
+.scooter-art img {display:block;width:100%;height:100%;object-fit:contain;transform-origin:50% 100%}
+.is-riding .scooter-art img {animation:scooter-bob .42s ease-in-out infinite alternate}
+@keyframes scooter-bob {
+  from {transform:translateY(0) rotate(-.18deg)}
+  to {transform:translateY(2px) rotate(.18deg)}
+}
+.ride-streaks {position:absolute;inset:0;opacity:0;transition:opacity .45s ease;overflow:hidden}
+.is-riding .ride-streaks {opacity:.65}
+.ride-streaks i {
+  position:absolute;left:24%;top:60%;width:2px;height:30px;border-radius:50%;
+  background:linear-gradient(transparent,#e8f4ffb0,transparent);
+  animation:scooter-streak 1.1s linear infinite;animation-play-state:paused;
+  animation-delay:calc(var(--streak) * -.17s);
+}
+.is-riding .ride-streaks i {animation-play-state:running}
+.ride-streaks i:nth-child(2n) {left:76%;--dx:20vw}
+.ride-streaks i:nth-child(3n) {top:55%;height:19px}
+.ride-streaks i:nth-child(4n) {top:68%}
+@keyframes scooter-streak {
+  from {transform:translate(0,0) scale(.5);opacity:0}
+  30% {opacity:1}
+  to {transform:translate(var(--dx,-20vw),32vh) scale(1.8);opacity:0}
+}
+@media(max-width:700px) {
+  .scooter-art {width:min(112vw,105svh)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .is-riding .scooter-art img,.ride-streaks i {animation:none}
+  .ride-streaks {display:none}
 }
