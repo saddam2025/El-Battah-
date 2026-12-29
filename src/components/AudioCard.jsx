@@ -44,9 +44,8 @@ export function AudioCard({onVoicePlaying}) {
   }
   function setPlay(value) {setPlaying(value);onVoicePlaying(value);}
   return <section className="voice-card">
-    <h3>{content.ui.voiceTitle}</h3>
-    {status==='loading' && <p>{content.ui.loading}</p>}
-    {status==='missing' && <div className="media-placeholder">{content.ui.voicePlaceholder}</div>}
+    {status==='loading' && <div className="voice-pending" aria-hidden="true"><span/><span/><span/><span/><span/></div>}
+    {status==='missing' && <div className="voice-pending" aria-hidden="true"><span/><span/><span/><span/><span/></div>}
     {status==='ready' && <>
       <audio ref={audio} src={content.paths.voice} preload="metadata" onPlay={()=>setPlay(true)}
         onPause={()=>setPlay(false)} onEnded={()=>setPlay(false)} onError={()=>{setPlay(false);setStatus('missing');}}
@@ -59,7 +58,9 @@ export function AudioCard({onVoicePlaying}) {
         <input type="range" min="0" max={duration || 1} step=".01" value={Math.min(time,duration || 1)}
           onChange={e=>seek(Number(e.target.value))} aria-label={content.ui.seek}/>
       </div>
-      <button type="button" onClick={toggle}>{playing?content.ui.pause:content.ui.play}</button>
+      <button type="button" onClick={toggle} aria-label={playing?content.ui.pause:content.ui.play}>
+        {playing?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM15 5h4v14h-4z"/></svg>:<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 13 8-13 8z"/></svg>}
+      </button>
     </>}
   </section>;
 }

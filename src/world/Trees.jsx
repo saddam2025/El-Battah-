@@ -1,5 +1,4 @@
 import React from 'react';
-import {STOPS} from './JourneyPath';
 import {content,arabicNumber} from '../data/content';
 
 function BlossomLayer({base,name,styleName}) {
@@ -21,14 +20,12 @@ function BlossomTreeArt({index}) {
   </div>;
 }
 export function InteractiveTree({index,completed,active,onSelect}) {
-  const stop=STOPS[index];
   return <div className={'interactive-tree has-blossoms'+(active?' is-active':'')+(completed?' is-complete':'')}
     data-stop={index} style={{'--tree-delay':(-index*1.4)+'s'}}>
     <div className="tree-pool" aria-hidden="true"/>
     <button className="tree-button" onClick={()=>onSelect(index)}
-      aria-label={stop.label+'، '+(completed?content.ui.treeDone:content.ui.treeVisit)}>
+      aria-label={content.ui.treeVisit+' '+arabicNumber(index+1)+(completed?'، '+content.ui.treeDone:'')}>
       <BlossomTreeArt index={index}/>
-      <span className="tree-name">{arabicNumber(index+1)} · {stop.label}{completed?' ✓':''}</span>
     </button>
   </div>;
 }

@@ -5,6 +5,7 @@ import {DepthScenery,SnowPath} from './DepthScenery';
 import {STOPS,stopPosition,footLine} from './JourneyPath';
 import {ScooterView} from './ScooterView';
 import {MemoryCard} from '../components/MemoryCard';
+import {AppleEmojiText} from '../components/AppleEmojiText';
 import {useAmbientAudio} from '../components/useAmbientAudio';
 import {content} from '../data/content';
 import {nextStop,canOpenStop} from '../data/storyFlow';
@@ -37,6 +38,7 @@ function Mountains() {
 
 export function WinterWorld() {
   const root=useRef(null),camera=useRef(null);
+  const countdownTimer=useRef(0);
   const {width,height}=useWorldSize(root);
   const audio=useAmbientAudio(),ui=content.ui;
   const [ready,setReady]=useState(null),[begun,setBegun]=useState(false);
@@ -45,12 +47,14 @@ export function WinterWorld() {
   const [completed,setCompleted]=useState([]),[active,setActive]=useState(null);
   const [moving,setMoving]=useState(false),[arrived,setArrived]=useState(null);
   const [ended,setEnded]=useState(false);
+  const [countdown,setCountdown]=useState(0);
   const foot=footLine(height,width<=700);
   const next=nextStop(completed,STOPS.length);
 
   function startTravel(index) {
     camera.current?.goToStop(index);
   }
+  useLayoutEffect(()=>()=>window.clearTimeout(countdownTimer.current),[]);
   function arrive(index) {
     setArrived(index);setActive(null);
   }
@@ -70,10 +74,30 @@ export function WinterWorld() {
     setArrived(null);startTravel(index+1);
   }
   function replay() {
+    window.clearTimeout(countdownTimer.current);
     camera.current?.reset();
     audio.onVoicePlaying(false);audio.stop();
     setCompleted([]);setActive(null);setArrived(null);setStarted(false);
     setEnded(false);setBegun(false);
+  }
+  function beginJourney() {
+    audio.start();
+    setBegun(true);
+    setStarted(false);
+    setCountdown(3);
+    let remaining=3;
+    const tick=()=>{
+      remaining-=1;
+      if(remaining<=0) {
+        setCountdown(0);
+        setStarted(true);
+        startTravel(0);
+      } else {
+        setCountdown(remaining);
+        countdownTimer.current=window.setTimeout(tick,1000);
+      }
+    };
+    countdownTimer.current=window.setTimeout(tick,1000);
   }
   return <main ref={root} className="winter-world" dir="rtl" style={{'--foot-y':(foot*100)+'%'}}>
     {audio.element}
@@ -89,13 +113,9 @@ export function WinterWorld() {
       onError={()=>setReady(false)}/>
     <div className="ambient-light" aria-hidden="true"/>
     <FogLayer/><FloatingParticles/><Snowfall/>
-    {begun && !ended && <div className="world-controls">
-      <div className="world-status" role="status">{ready===false?ui.unavailable:moving?ui.travel:
-        arrived!==null?ui.at+' '+STOPS[arrived].label:!started?ui.invite:ui.travel}</div>
-      {!moving && arrived!==null && <button type="button" onClick={action} disabled={!ready || active!==null}>{ui.next}</button>}
-    </div>}
     {begun && <button type="button" className="sound-toggle" onClick={audio.toggleMute} aria-pressed={audio.muted}>
-      {audio.muted?ui.unmute:ui.mute}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/>{audio.muted&&<path className="sound-slash" d="m4 4 16 16"/>}</svg>
+      <span className="sr-only">{audio.muted?ui.unmute:ui.mute}</span>
     </button>}
     {active!==null && <MemoryCard key={active} index={active} onFinished={finishCard} onVoicePlaying={audio.onVoicePlaying}/>}
     {ready!==true && <div className="story-screen asset-loading" role="status">
@@ -112,17 +132,17 @@ export function WinterWorld() {
       </section>
     </div>}
     {!begun && <div className="story-screen">
-      <section className="story-panel" aria-labelledby="welcome-title" inert={ready!==true}>
-        <h1 id="welcome-title">{ui.welcomeTitle}</h1><p>{ui.welcomeText}</p>
-        <button type="button" onClick={()=>{
-          audio.start();setBegun(true);setStarted(true);startTravel(0);
-        }}>{ui.start}</button>
+      <section className="story-panel" inert={ready!==true}>
+        <p><AppleEmojiText text={ui.welcomeText}/></p>
+        <button type="button" onClick={beginJourney}>{ui.start}</button>
       </section>
     </div>}
+    {begun && countdown>0 && <div className="story-screen journey-countdown" role="status" aria-live="assertive">
+      <section className="story-panel"><p>{ui.countdownText}</p><strong>{countdown}</strong></section>
+    </div>}
     {ended && <div className="story-screen">
-      <section className="story-panel" aria-labelledby="ending-title">
-        <h1 id="ending-title">{ui.endingTitle}</h1><p>{ui.endingText}</p>
-        <button type="button" onClick={replay}>{ui.replay}</button>
+      <section className="story-panel">
+        <button type="button" onClick={replay} aria-label={ui.replay}>↺</button>
       </section>
     </div>}
   </main>;
