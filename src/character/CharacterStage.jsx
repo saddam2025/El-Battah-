@@ -5,7 +5,7 @@ import {SEQUENCES} from './sequences';
 import {journeyFrame,poseState,LOOK_FRAME} from './journeyClips';
 import {content} from '../data/content';
 
-export const CharacterStage=forwardRef(function CharacterStage({onAvailability,onDepart,preview=false,overlayRef},ref) {
+export const CharacterStage=forwardRef(function CharacterStage({onAvailability,onProgress,onDepart,preview=false,overlayRef},ref) {
   const canvas=useRef(null), player=useRef(null);
   const [state,setState]=useState('idle');
   const stateRef=useRef('idle');
@@ -14,16 +14,18 @@ export const CharacterStage=forwardRef(function CharacterStage({onAvailability,o
   }
   const [ready,setReady]=useState(false);
   const [hand,setHand]=useState(false);
-  const callbacks=useRef({onAvailability,onDepart});
-  callbacks.current={onAvailability,onDepart};
+  const callbacks=useRef({onAvailability,onProgress,onDepart});
+  callbacks.current={onAvailability,onProgress,onDepart};
   useEffect(()=>{
     let live=true;
     const abort=new AbortController();
+    const timeout=setTimeout(()=>abort.abort(),20000);
     const previewEnabled=import.meta.env.DEV && preview;
     const manifestPath=previewEnabled?content.paths.previewManifest:content.paths.characterManifest;
     fetch(manifestPath,{signal:abort.signal})
       .then(r=>{if(!r.ok) throw Error('Manifest unavailable');return r.json();})
-      .then(m=>{
+      .then(async m=>{
+        clearTimeout(timeout);
         if(!live) return;
         const validStatus=previewEnabled?m.status==='preview':m.status==='approved';
         const prefix=previewEnabled?content.paths.previewRoot:content.paths.frameRoot;
@@ -39,18 +41,22 @@ export const CharacterStage=forwardRef(function CharacterStage({onAvailability,o
           player.current?.destroy();player.current=null;
           setReady(false);setHand(false);callbacks.current.onAvailability(false);
         });
-        player.current.preload(SEQUENCES.idle);
+        player.current.pinInvitation=true;
+        const startup=[1,2,3,...Array.from({length:23},(_,i)=>34+i)];
+        callbacks.current.onProgress?.(1,startup.length+1);
+        await player.current.prime(startup,(done,total)=>callbacks.current.onProgress?.(done+1,total+1));
+        if(!live || !player.current) return;
         player.current.play(SEQUENCES.idle);
         setReady(true);callbacks.current.onAvailability(true);
-      }).catch(()=>{if(live) callbacks.current.onAvailability(false);});
-    return ()=>{live=false;abort.abort();player.current?.destroy();player.current=null;};
+      }).catch(()=>{if(live) {player.current?.destroy();player.current=null;callbacks.current.onAvailability(false);}});
+    return ()=>{live=false;clearTimeout(timeout);abort.abort();player.current?.destroy();player.current=null;};
   },[preview]);
   useImperativeHandle(ref,()=>({
     invite() {
       const p=player.current;if(!p) return;
       changeState('invitation');
       p.preload(SEQUENCES.turning);
-      p.play([34,56],{onComplete:()=>{setHand(true);}});
+      p.play([34,56],{onComplete:()=>{p.pinInvitation=false;setHand(true);}});
     },
     syncTravel(index,progress) {
       const p=player.current;if(!p || index<0 || index>3) return;

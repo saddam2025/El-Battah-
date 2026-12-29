@@ -4,7 +4,7 @@ import {AudioCard} from './AudioCard';
 
 function Photo({path,alt}) {
   const [failed,setFailed]=useState(false);
-  return failed?<div className="media-placeholder">{content.ui.photoPlaceholder}</div>
+  return failed || !path?<div className="media-placeholder">{content.ui.photoPlaceholder}</div>
     : <img className="memory-photo" src={path} alt={alt} onError={()=>setFailed(true)}/>;
 }
 

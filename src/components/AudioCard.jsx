@@ -7,6 +7,7 @@ export function AudioCard({onVoicePlaying}) {
   const [status,setStatus]=useState('loading'),[peaks,setPeaks]=useState([]);
   const [duration,setDuration]=useState(0),[time,setTime]=useState(0),[playing,setPlaying]=useState(false);
   useEffect(()=>{
+    if(!content.paths.voice) {setStatus('missing');return;}
     let live=true,context;
     const abort=new AbortController();
     async function decode() {

@@ -1,7 +1,7 @@
 # Winter journey
 
 A static React/Vite winter story. The approved character frames are served from
-`public/character/frames/` and loaded through `public/character/manifest.json`.
+`public/character/v1/` and loaded through `public/character/manifest.json`.
 No preview query is needed.
 
 ## Personalize
@@ -25,8 +25,11 @@ Add these files under `public/`:
 | `audio/voice-message.mp3` | MP3 recording | Final voice message and decoded waveform |
 | `audio/ambient.mp3` | MP3 audio | Ambient loop, already included and replaceable |
 
-You can change the paths in `content.js` if you use other browser-supported
-formats. Missing photos and voice recordings show placeholders. The ambient loop
+After adding the files, set `paths.memoryPhoto` to `/photos/memory.webp`,
+`paths.finalPhoto` to `/photos/final.webp`, and `paths.voice` to
+`/audio/voice-message.mp3` in `content.js`. Track the files with Git so they
+are included in the deployment. You can use other browser-supported formats
+by setting the corresponding paths. Missing photos and voice recordings show placeholders. The ambient loop
 starts only after the welcome button is pressed and ducks while the voice plays.
 
 ## Run locally

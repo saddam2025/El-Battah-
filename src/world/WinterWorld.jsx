@@ -40,6 +40,7 @@ export function WinterWorld() {
   const {width,height}=useWorldSize(root);
   const audio=useAmbientAudio(),ui=content.ui;
   const [ready,setReady]=useState(null),[begun,setBegun]=useState(false);
+  const [attempt,setAttempt]=useState(0),[progress,setProgress]=useState([0,27]);
   const [started,setStarted]=useState(false),[inviting,setInviting]=useState(false);
   const [completed,setCompleted]=useState([]),[active,setActive]=useState(null);
   const [moving,setMoving]=useState(false),[arrived,setArrived]=useState(null);
@@ -94,7 +95,8 @@ export function WinterWorld() {
     <CameraController ref={camera} width={width} height={height} onUpdate={cameraUpdate} onArrival={arrive}
       onTravel={value=>{setMoving(value);if(value){setArrived(null);setActive(null);}}}>
       <DepthScenery completed={completed} active={active} onSelect={select}>
-        <CharacterStage ref={character} overlayRef={root} onAvailability={setReady} onDepart={depart}/>
+        <CharacterStage key={attempt} ref={character} overlayRef={root} onAvailability={setReady}
+          onProgress={(done,total)=>setProgress([done,total])} onDepart={depart}/>
       </DepthScenery>
     </CameraController>
     <div className="ambient-light" aria-hidden="true"/>
@@ -110,8 +112,21 @@ export function WinterWorld() {
       {audio.muted?ui.unmute:ui.mute}
     </button>}
     {active!==null && <MemoryCard key={active} index={active} onFinished={finishCard} onVoicePlaying={audio.onVoicePlaying}/>}
+    {ready!==true && <div className="story-screen asset-loading" role="status">
+      <section className="story-panel">
+        <h1>{ready===false?ui.unavailable:ui.loadingWorld}</h1>
+        {ready===false?<button type="button" onClick={()=>{
+          travel.current=null;camera.current?.reset();audio.stop();
+          setBegun(false);setStarted(false);setInviting(false);setCompleted([]);setActive(null);
+          setArrived(null);setEnded(false);setReady(null);setProgress([0,27]);setAttempt(n=>n+1);
+        }}>{ui.retry}</button>:<>
+          <progress value={progress[0]} max={progress[1]}/>
+          <p>{Math.round(progress[0]/progress[1]*100)}%</p>
+        </>}
+      </section>
+    </div>}
     {!begun && <div className="story-screen">
-      <section className="story-panel" aria-labelledby="welcome-title">
+      <section className="story-panel" aria-labelledby="welcome-title" inert={ready!==true}>
         <h1 id="welcome-title">{ui.welcomeTitle}</h1><p>{ui.welcomeText}</p>
         <button type="button" onClick={()=>{audio.start();setBegun(true);}}>{ui.start}</button>
       </section>

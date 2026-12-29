@@ -29,7 +29,7 @@ test('approved character manifest references 238 valid cropped WebP files',async
   assert.equal(new Set(m.frames).size,238);
   assert.ok(m.crop.x>=0 && m.crop.y>=0 && m.crop.x+m.crop.width<=m.width && m.crop.y+m.crop.height<=m.height);
   for(const path of m.frames) {
-    assert.ok(path.startsWith('/character/frames/'));
+    assert.ok(path.startsWith('/character/v1/'));
     const bytes=await readFile('public'+path);
     assert.equal(bytes.toString('ascii',0,4),'RIFF');
     assert.equal(bytes.toString('ascii',8,12),'WEBP');

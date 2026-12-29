@@ -1,5 +1,7 @@
 import {readFile,readdir,stat,access} from 'node:fs/promises';
 import {join} from 'node:path';
+import {auditAssets} from './asset-audit.js';
+await auditAssets('dist');
 async function files(dir) {
   const entries=await readdir(dir,{withFileTypes:true});
   return (await Promise.all(entries.map(e=>e.isDirectory()?files(join(dir,e.name)):[join(dir,e.name)]))).flat();
