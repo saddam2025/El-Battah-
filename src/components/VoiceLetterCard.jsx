@@ -36,6 +36,20 @@ export default function VoiceLetterCard({ audioSrc, image, onFinish, onPlayChang
   const [error, setError] = useState(false);
 
   useEffect(() => {
+    const pauseWhenAway = () => { if (document.hidden) audio.current?.pause(); };
+    const pauseOnLeave = () => audio.current?.pause();
+    document.addEventListener('visibilitychange', pauseWhenAway);
+    window.addEventListener('pagehide', pauseOnLeave);
+    window.addEventListener('blur', pauseOnLeave);
+    return () => {
+      document.removeEventListener('visibilitychange', pauseWhenAway);
+      window.removeEventListener('pagehide', pauseOnLeave);
+      window.removeEventListener('blur', pauseOnLeave);
+      audio.current?.pause();
+    };
+  }, []);
+
+  useEffect(() => {
     let alive = true;
     let context;
     setPeaks(IDLE); setTime(0); setDuration(0); setError(false); setPlaying(false);
