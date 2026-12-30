@@ -40,8 +40,8 @@ export function MemoryCard({ index, onFinished, onVoicePlaying }) {
     data-entered={entered}
     data-leaving={leaving}
     style={{
-      width: index === 3 ? 'calc(335 * min(1px, 0.23vw, 0.155vh))' : 'calc(335 * min(0.665px, 0.13965vw))',
-      height: index === 3 ? 'calc(601 * min(1px, 0.23vw, 0.155vh))' : 'calc(605 * min(0.665px, 0.13965vw))',
+      width: 'calc(335 * min(0.665px, 0.13965vw))',
+      height: 'calc(605 * min(0.665px, 0.13965vw))',
       maxWidth: 'none',
       maxHeight: 'none',
       padding: 0,

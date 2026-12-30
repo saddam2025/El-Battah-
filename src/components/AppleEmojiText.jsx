@@ -1,4 +1,5 @@
 import React from 'react';
+import {cardMediaSource} from '../data/cardMedia';
 
 const emojiFiles = {
   '🫶🏻':'1faf6-1f3fb.png',
@@ -16,7 +17,7 @@ export function AppleEmojiText({ text = '' }) {
   return String(text).split(emojiPattern).map((part, index) => {
     const file = emojiFiles[part];
     return file
-      ? <img key={index} className="apple-emoji" style={{width:'1.15em',height:'1.15em',objectFit:'contain',verticalAlign:'-0.2em',marginInline:'0.06em'}} src={'/assets/emoji/apple/64/' + file} alt={part} />
+      ? <img key={index} className="apple-emoji" style={{width:'1.15em',height:'1.15em',objectFit:'contain',verticalAlign:'-0.2em',marginInline:'0.06em'}} src={cardMediaSource('/assets/emoji/apple/64/' + file)} alt={part} />
       : <React.Fragment key={index}>{part}</React.Fragment>;
   });
 }

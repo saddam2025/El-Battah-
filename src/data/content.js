@@ -16,7 +16,7 @@ export const content = {
     scooter:'/assets/environment/scooter.webp',
     ambient:'/audio/Battah.m4a',
     stopBench:'/assets/environment/bench.webp',
-    voice:'/audio/my_voice.m4a',
+    voice:'/audio/my_voice.mp3',
     letterPhoto:'/assets/photos/letter-flowers.jpg',
     memoryPhoto:'/assets/photos/memory-dog.jpg',
     wishPhoto:'/assets/photos/wish-hearts.jpg',

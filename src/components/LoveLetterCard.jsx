@@ -2,15 +2,16 @@ import React, { useState } from 'react';
 import { content } from '../data/content';
 import { AudioCard } from './AudioCard';
 import { AppleEmojiText } from './AppleEmojiText';
+import { cardMediaSource } from '../data/cardMedia';
 
 const css = `
 .llc{--u:min(0.665px,0.13965vw);position:relative;width:calc(335*var(--u));height:calc(605*var(--u));margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;color:#6e0f36}
 .llc *{box-sizing:border-box;margin:0;padding:0}
 .llc-photo{position:absolute;z-index:3;left:calc(-106*var(--u));top:calc(7*var(--u));width:calc(170*var(--u));height:calc(212*var(--u));transform:rotate(-18deg);background:#fdeef2;border:calc(7*var(--u)) solid #fff8f5;border-radius:calc(5*var(--u));box-shadow:0 6px 18px #0005;overflow:hidden}
-.llc-photo img{position:absolute;left:calc(3*var(--u));top:calc(4*var(--u));width:calc(150*var(--u));height:calc(165*var(--u));object-fit:cover;background:#f8dce2}
+.llc-photo img{position:absolute;left:calc(3*var(--u));top:calc(4*var(--u));width:calc(150*var(--u));height:calc(165*var(--u));object-fit:contain;background:#f8dce2}
 .llc-photo-placeholder{position:absolute;inset:calc(4*var(--u)) calc(3*var(--u)) calc(28*var(--u));display:grid;place-items:center;background:radial-gradient(ellipse,#f59ab4,#f9d7df 68%);font-size:calc(46*var(--u));color:#a4245a}
 .llc-photo-mark{position:absolute;right:calc(14*var(--u));bottom:calc(5*var(--u));font-size:calc(20*var(--u));color:#e0487c}
-.llc-card{position:absolute;z-index:1;inset:calc(30*var(--u)) 0 0;direction:rtl;text-align:center;overflow:hidden;background:linear-gradient(180deg,#fde8ea,#fbdfe4);border:calc(2*var(--u)) solid #b53a68;border-radius:calc(30*var(--u));box-shadow:inset 0 0 0 calc(5*var(--u)) #fff0f4,0 10px 30px #0005}
+.llc-card{position:absolute;z-index:1;inset:calc(30*var(--u)) 0 0;direction:rtl;text-align:center;background:linear-gradient(180deg,#fde8ea,#fbdfe4);border:calc(2*var(--u)) solid #b53a68;border-radius:calc(30*var(--u));box-shadow:inset 0 0 0 calc(5*var(--u)) #fff0f4,0 10px 30px #0005}
 .llc-card:before{content:"";position:absolute;inset:calc(10*var(--u));border:1px solid #e58aa2;border-radius:calc(23*var(--u));pointer-events:none}
 .llc-tab{position:absolute;z-index:2;top:calc(-24*var(--u));left:50%;transform:translateX(-50%);width:calc(62*var(--u));height:calc(48*var(--u));display:flex;align-items:center;justify-content:center;background:#fff0f4;border-radius:50% 50% 35% 35%}
 .llc-title{position:absolute;top:calc(63*var(--u));width:100%;padding:0 calc(20*var(--u));display:flex;justify-content:center;align-items:center;gap:calc(10*var(--u));font-size:calc(33*var(--u));font-weight:800;line-height:1.3}
@@ -60,7 +61,7 @@ export function LoveLetterCard({ index, tree, onContinue, onVoicePlaying }) {
   return <div className="llc">
     <style>{css}</style>
     <div className="llc-photo" aria-hidden={!photoPath}>
-      {photoPath && !photoFailed ? <img src={photoPath} alt={photoAlt} loading="lazy" decoding="async" onError={() => setPhotoFailed(true)} />
+      {photoPath && !photoFailed ? <img src={cardMediaSource(photoPath)} alt={photoAlt} decoding="async" onError={() => setPhotoFailed(true)} />
         : <div className="llc-photo-placeholder" aria-label={ui.photoPlaceholder}>♥</div>}
       <span className="llc-photo-mark" aria-hidden="true">♡</span>
     </div>
