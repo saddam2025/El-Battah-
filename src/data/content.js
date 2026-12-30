@@ -14,7 +14,7 @@ export const content = {
     characterVideoMobile:'/character/video-v1/cat-mobile.mp4',
     characterStill:'/character/video-v1/idle.webp',
     scooter:'/assets/environment/scooter.webp',
-    ambient:'/audio/Battah-mix.m4a',
+    ambient:'/audio/Battah-audible.mp3',
     stopBench:'/assets/environment/bench.webp',
     voice:'/audio/my_voice-35.mp3',
     letterPhoto:'/assets/photos/letter-flowers.jpg',

@@ -8,6 +8,7 @@ import {MemoryCard} from '../components/MemoryCard';
 import {AppleEmojiText} from '../components/AppleEmojiText';
 import {useAmbientAudio} from '../components/useAmbientAudio';
 import {content} from '../data/content';
+import {downloadVoice} from '../data/voiceDownload';
 import {nextStop,canOpenStop} from '../data/storyFlow';
 
 function useWorldSize(root) {
@@ -82,6 +83,7 @@ export function WinterWorld() {
   }
   function beginJourney() {
     audio.start();
+    void downloadVoice(content.paths.voice);
     setBegun(true);
     setStarted(false);
     setCountdown(3);
@@ -113,9 +115,11 @@ export function WinterWorld() {
       onError={()=>setReady(false)}/>
     <div className="ambient-light" aria-hidden="true"/>
     <FogLayer/><FloatingParticles/><Snowfall/>
-    {begun && <button type="button" className="sound-toggle" onClick={audio.toggleMute} aria-pressed={audio.muted}>
+    {begun && <button type="button" className="sound-toggle" onClick={audio.toggleMute} aria-pressed={audio.muted}
+      title={audio.needsPlay ? ui.unmute : audio.muted ? ui.unmute : ui.mute} aria-busy={audio.loading}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/>{audio.muted&&<path className="sound-slash" d="m4 4 16 16"/>}</svg>
-      <span className="sr-only">{audio.muted?ui.unmute:ui.mute}</span>
+      {audio.needsPlay&&<span className="sound-retry" aria-hidden="true">!</span>}
+      <span className="sr-only">{audio.needsPlay||audio.muted?ui.unmute:ui.mute}</span>
     </button>}
     {active!==null && <MemoryCard key={active} index={active} onFinished={finishCard} onVoicePlaying={audio.onVoicePlaying}/>}
     {ready!==true && <div className="story-screen asset-loading" role="status">

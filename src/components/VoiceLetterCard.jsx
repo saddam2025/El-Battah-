@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AppleEmojiText } from './AppleEmojiText';
 import {cardMediaSource} from '../data/cardMedia';
 import waveform from '../data/voiceWaveform.json';
+import {downloadVoice,subscribeToVoiceDownload,voiceDownloadSnapshot} from '../data/voiceDownload';
 
 const BARS = waveform.peaks.length;
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -25,6 +26,11 @@ const css = `
 .vlc-play svg{width:45%;height:45%;fill:currentColor}.vlc button:disabled{opacity:.5;cursor:default}.vlc button:focus-visible{outline:3px solid #ff5c93;outline-offset:3px}
 .vlc .vlc-play:hover,.vlc .vlc-play:active,.vlc .vlc-end:hover,.vlc .vlc-end:active{background:#84103f;color:#fff}
 .vlc-play[aria-busy=true]{opacity:.7}
+.vlc .vlc-play[aria-busy=true]{opacity:1}
+.vlc-play .vlc-progress{width:80%;height:80%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;transform:rotate(-90deg)}
+.vlc-progress.unknown{animation:vlc-spin .8s linear infinite}@keyframes vlc-spin{to{transform:rotate(270deg)}}
+.vlc-play .vlc-percent{position:absolute;font-size:calc(12*var(--u));font-weight:700;line-height:1}
+.vlc-play{position:relative}
 .vlc-divider{margin-bottom:calc(14*var(--u));color:#8c1a48;font-size:calc(16*var(--u))}
 .vlc-end{border:calc(2*var(--u)) solid #b53a68;border-radius:999px;background:#84103f;color:#fff;cursor:pointer;padding:calc(10*var(--u)) calc(30*var(--u));font:700 calc(19*var(--u)) Cairo,Tahoma,Arial,sans-serif}
 @media(prefers-reduced-motion:reduce){.vlc-wave.live i{animation:none}}
@@ -37,6 +43,14 @@ export default function VoiceLetterCard({ audioSrc, image, onFinish, onPlayChang
   const [duration, setDuration] = useState(audioSrc ? waveform.duration : 0);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState(false);
+  const [download, setDownload] = useState(()=>voiceDownloadSnapshot(audioSrc));
+
+  useEffect(() => {
+    setDownload(voiceDownloadSnapshot(audioSrc));
+    const unsubscribe=subscribeToVoiceDownload(audioSrc,setDownload);
+    void downloadVoice(audioSrc);
+    return unsubscribe;
+  }, [audioSrc]);
 
   useEffect(() => {
     const pauseWhenAway = () => { if (document.hidden) audio.current?.pause(); };
@@ -54,8 +68,13 @@ export default function VoiceLetterCard({ audioSrc, image, onFinish, onPlayChang
 
   const update = on => { setPlaying(on); onPlayChange?.(on); };
   const toggle = () => {
+    if(download.status==='error' || error) {
+      setError(false);setWaiting(false);
+      void downloadVoice(audioSrc,{retry:true});
+      return;
+    }
     const element = audio.current;
-    if (!element) return;
+    if (!element || download.status!=='ready') return;
     if (element.paused) {
       setError(false); setWaiting(true);
       void element.play().catch(() => { setWaiting(false); setError(true); });
@@ -64,6 +83,9 @@ export default function VoiceLetterCard({ audioSrc, image, onFinish, onPlayChang
   };
   const readDuration = event => { if (Number.isFinite(event.target.duration)) setDuration(event.target.duration); };
   const progress = duration ? time / duration : 0;
+  const loading=download.status==='idle' || download.status==='loading';
+  const percent=download.total ? Math.min(100,Math.round(download.loaded/download.total*100)) : null;
+  const retry=download.status==='error' || error;
 
   return <div className="vlc">
     <style>{css}</style>
@@ -72,18 +94,23 @@ export default function VoiceLetterCard({ audioSrc, image, onFinish, onPlayChang
       <div className="vlc-tab" aria-hidden="true">♥</div>
       <h2>كل سنة وانتي معايا ي<br />بطبط<AppleEmojiText text="❤️ 🫶🏻" /></h2>
       <div className="vlc-player">
-        {error && <p className="vlc-label">الصوت مش راضي يشتغل، جربي تاني</p>}
+        {retry && <p className="vlc-label">الصوت مش راضي يشتغل، جربي تاني</p>}
         <div className={`vlc-wave${playing ? ' live' : ''}`}>
           {waveform.peaks.map((peak, index) => <i key={index} className={index / BARS < progress ? 'on' : ''}
             style={{ height: `${peak * 100}%`, animationDelay: `${(index % 6) * 0.11}s` }} />)}
           <input type="range" min="0" max={duration || 1} step="0.1" value={Math.min(time, duration || 1)}
-            aria-label="مكان التشغيل" disabled={!duration}
+            aria-label="مكان التشغيل" disabled={!duration || download.status!=='ready'}
             onChange={event => { if (audio.current) { audio.current.currentTime = +event.target.value; setTime(+event.target.value); } }} />
         </div>
         <div className="vlc-time"><span>{fmt(time)}</span><span>{fmt(duration)}</span></div>
-        <button type="button" className="vlc-play" onClick={toggle} disabled={!audioSrc} aria-busy={waiting}
-          aria-label={playing ? 'إيقاف مؤقت' : 'تشغيل'}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l14 8-14 8z'} /></svg>
+        <button type="button" className="vlc-play" onClick={toggle} disabled={!audioSrc || loading} aria-busy={loading || waiting}
+          aria-label={loading ? 'تحميل التسجيل' : retry ? 'إعادة التحميل' : playing ? 'إيقاف مؤقت' : 'تشغيل'}>
+          {loading || waiting ? <>
+            <svg className={'vlc-progress'+(percent===null || waiting?' unknown':'')} viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="20" r="17" opacity=".25"/><circle cx="20" cy="20" r="17" pathLength="100" strokeDasharray={`${percent===null || waiting?25:percent} 100`}/>
+            </svg>
+            {percent!==null && !waiting && <span className="vlc-percent">{percent}%</span>}
+          </> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d={retry?'M12 5V2L7 7l5 5V9a6 6 0 1 1-5.6 8.2l-2 .8A8 8 0 1 0 12 5z':playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l14 8-14 8z'} /></svg>}
         </button>
       </div>
       <div className="vlc-divider" aria-hidden="true">──── ♥ ────</div>
@@ -91,12 +118,12 @@ export default function VoiceLetterCard({ audioSrc, image, onFinish, onPlayChang
         <AppleEmojiText text="خلصنا الرحلة 🫶🏽 🤍" />
       </button>
     </div>
-    <audio ref={audio} src={audioSrc || undefined} preload="auto"
+    <audio ref={audio} src={download.url || undefined} preload="auto"
       onPlaying={() => { setWaiting(false); update(true); }} onPause={() => { setWaiting(false); update(false); }}
       onWaiting={() => setWaiting(true)} onCanPlay={() => setWaiting(false)}
       onEnded={() => { update(false); if (audio.current) audio.current.currentTime = 0; setTime(0); }}
       onTimeUpdate={event => setTime(event.target.currentTime)}
       onLoadedMetadata={readDuration} onDurationChange={readDuration}
-      onError={() => { if (audioSrc) { setWaiting(false); setError(true); update(false); } }} />
+      onError={() => { if (download.url) { setWaiting(false); setError(true); update(false); } }} />
   </div>;
 }
