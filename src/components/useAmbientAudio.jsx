@@ -38,7 +38,7 @@ export function useAmbientAudio() {
 
   function start() {
     const el=audio.current;if(!el) return;
-    el.volume=.18;
+    el.volume=1;
     void el.play().catch(()=>{});
   }
   function toggleMute() {
